@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Interactivo - Oposiciones Maestros</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX CSS & JS for LaTeX Rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f5f7ff',
+                            100: '#ebf0ff',
+                            200: '#dae2ff',
+                            600: '#3b82f6',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smooth transitions */
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s ease-out, padding 0.35s ease-out;
+        }
+        .accordion-content.open {
+            max-height: 1200px; /* high enough to fit content */
+            transition: max-height 0.5s ease-in, padding 0.5s ease-in;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.8);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 dark:bg-gray-950 dark:text-gray-100 transition-colors duration-200 min-h-screen font-sans">
+
+    <!-- Header / Navbar -->
+    <header class="sticky top-0 z-50 backdrop-blur-md bg-white/90 dark:bg-gray-900/90 border-b border-gray-200 dark:border-gray-800 transition-colors duration-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-brand-600 text-white rounded-lg shadow-md">
+                    <!-- Icon: BookOpen -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-white flex items-center gap-2">
+                        Guía de Oposiciones <span class="text-xs bg-brand-100 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 px-2 py-0.5 rounded-full font-semibold">Cuerpo de Maestros</span>
+                    </h1>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">Dashboard Interactivo para Explicación en Clase</p>
+                </div>
+            </div>
+
+            <!-- Global Controls -->
+            <div class="flex flex-wrap items-center gap-3">
+                <!-- Search -->
+                <div class="relative w-full sm:w-64">
+                    <input type="text" id="searchInput" placeholder="Buscar palabras clave (ej. reloj)..." 
+                           class="w-full pl-9 pr-4 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-600 transition-all">
+                    <span class="absolute left-3 top-2 text-gray-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                        </svg>
+                    </span>
+                </div>
+
+                <!-- Toggle Presentation Mode -->
+                <button onclick="togglePresentationMode()" class="flex items-center gap-2 px-3 py-1.5 text-sm bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 rounded-lg hover:bg-brand-100 dark:hover:bg-brand-900/50 border border-brand-200 dark:border-brand-800 transition-all font-medium" title="Aumenta el tamaño del texto para proyectores">
+                    <!-- Icon: Projector -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span id="presentationLabel">Modo Aula</span>
+                </button>
+
+                <!-- Toggle Theme -->
+                <button onclick="toggleTheme()" class="p-2 rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition-all" title="Cambiar tema">
+                    <!-- Sun / Moon SVG -->
+                    <svg id="themeIconSun" class="h-5 w-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
+                    </svg>
+                    <svg id="themeIconMoon" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- App Shell Layout -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left Panel: Session Stats, Interactive Backpack & Quick Nav -->
+            <aside class="lg:col-span-4 space-y-6">
+                <!-- Panel 1: Explicación Tracker -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-gray-800">
+                    <h3 class="font-bold text-md text-gray-900 dark:text-white mb-3 flex items-center gap-2">
+                        <span>🚀 Progreso de la Clase</span>
+                    </h3>
+                    <div class="relative pt-1">
+                        <div class="flex mb-2 items-center justify-between">
+                            <div>
+                                <span class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-brand-600 bg-brand-100 dark:bg-brand-900/50 dark:text-brand-300">
+                                    Contenidos Analizados
+                                </span>
+                            </div>
+                            <div class="text-right">
+                                <span id="progressPercent" class="text-sm font-bold inline-block text-brand-600 dark:text-brand-400">
+                                    0%
+                                </span>
+                            </div>
+                        </div>
+                        <div class="overflow-hidden h-2.5 text-xs flex rounded-full bg-gray-200 dark:bg-gray-800">
+                            <div id="progressBar" style="width: 0%" class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-brand-600 dark:bg-brand-500 transition-all duration-500"></div>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex justify-between text-xs text-gray-500 dark:text-gray-400">
+                        <span>Marcados: <span id="markedCount" class="font-bold text-gray-900 dark:text-white">0</span> de <span id="totalExplanations" class="font-bold">10</span></span>
+                        <button onclick="resetProgress()" class="text-red-500 hover:text-red-600 dark:hover:text-red-400 font-medium transition-colors">Reiniciar</button>
+                    </div>
+                </div>
+
+                <!-- Panel 2: Interactive Checklist (La Mochila del Opositor) -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-gray-800">
+                    <div class="flex items-center justify-between mb-3 border-b border-gray-100 dark:border-gray-800 pb-2">
+                        <h3 class="font-bold text-md text-gray-900 dark:text-white flex items-center gap-2">
+                            <span>🎒 ¿Qué metemos en la mochila?</span>
+                        </h3>
+                        <span class="text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded">¡Cuidado!</span>
+                    </div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-4">Interctúa para repasar las prohibiciones con los alumnos:</p>
+                    
+                    <ul class="space-y-3">
+                        <li class="flex items-start gap-3">
+                            <input type="checkbox" id="item-dni" class="mt-1 h-4 w-4 rounded text-brand-600 border-gray-300 focus:ring-brand-500 dark:bg-gray-800 dark:border-gray-700">
+                            <label for="item-dni" class="text-xs text-gray-600 dark:text-gray-300">
+                                <strong class="text-emerald-600 dark:text-emerald-400">SÍ:</strong> DNI / Pasaporte / Carnet físico original <span class="block text-[10px] text-gray-400">Debe estar visible en la mesa.</span>
+                            </label>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <input type="checkbox" id="item-boli" class="mt-1 h-4 w-4 rounded text-brand-600 border-gray-300 focus:ring-brand-500 dark:bg-gray-800 dark:border-gray-700">
+                            <label for="item-boli" class="text-xs text-gray-600 dark:text-gray-300">
+                                <strong class="text-emerald-600 dark:text-emerald-400">SÍ:</strong> Bolígrafo <span class="block text-[10px] text-gray-400">Prohibido lápiz, gomas o típex. Corrección tachando.</span>
+                            </label>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <input type="checkbox" id="item-relojes" class="mt-1 h-4 w-4 rounded text-brand-600 border-gray-300 focus:ring-brand-500 dark:bg-gray-800 dark:border-gray-700">
+                            <label for="item-relojes" class="text-xs text-gray-600 dark:text-gray-300">
+                                <strong class="text-red-500">NO:</strong> Relojes (Smartwatch o analógicos) <span class="block text-[10px] text-gray-400">Totalmente prohibidos. Control del tiempo por el tribunal.</span>
+                            </label>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <input type="checkbox" id="item-botella" class="mt-1 h-4 w-4 rounded text-brand-600 border-gray-300 focus:ring-brand-500 dark:bg-gray-800 dark:border-gray-700">
+                            <label for="item-botella" class="text-xs text-gray-600 dark:text-gray-300">
+                                <strong class="text-amber-500">SÍ, PERO:</strong> Botella de agua sin etiqueta <span class="block text-[10px] text-gray-400">No puede contener ningún tipo de texto impreso.</span>
+                            </label>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <input type="checkbox" id="item-orejas" class="mt-1 h-4 w-4 rounded text-brand-600 border-gray-300 focus:ring-brand-500 dark:bg-gray-800 dark:border-gray-700">
+                            <label for="item-orejas" class="text-xs text-gray-600 dark:text-gray-300">
+                                <strong class="text-amber-500">SÍ, PERO:</strong> Pelo recogido / Orejas visibles <span class="block text-[10px] text-gray-400">Obligatorio para evitar dispositivos audífonos ocultos.</span>
+                            </label>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Panel 3: Teacher's Quick Notes -->
+                <div class="bg-gradient-to-tr from-brand-600 to-brand-700 rounded-xl p-5 text-white shadow-md relative overflow-hidden">
+                    <div class="absolute -right-10 -bottom-10 opacity-10">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-40 w-40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                        </svg>
+                    </div>
+                    <h3 class="font-bold text-md mb-2 flex items-center gap-2">
+                        <span>💡 Consejos para la sesión</span>
+                    </h3>
+                    <p class="text-xs text-brand-100 leading-relaxed">
+                        Revisa la web <span class="underline font-bold">tribunales.educarex.es</span> con frecuencia. Cualquier cambio en las convocatorias se publicará allí con un mínimo de 48 horas de antelación.
+                    </p>
+                </div>
+            </aside>
+
+            <!-- Right Panel: Interactive Modules (The Dashboard Content) -->
+            <section class="lg:col-span-8 space-y-4">
+                
+                <!-- MODULE 1: ACCESO Y LOGÍSTICA -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden main-module" id="module-1">
+                    <div class="p-4 bg-emerald-50/50 dark:bg-emerald-950/10 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <span class="p-1.5 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 rounded-lg">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 009 11.57V3m0 0L19.5 7.107M9 3L1.5 7.107M12 11a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </span>
+                            <h2 class="font-bold text-md text-gray-900 dark:text-white">MÓDULO 1: Identificación y Logística de Acceso</h2>
+                        </div>
+                        <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-100/60 dark:bg-emerald-950/30 px-2 py-1 rounded">Logística</span>
+                    </div>
+
+                    <div class="p-2 divide-y divide-gray-100 dark:divide-gray-800">
+                        <!-- Card 1.1 -->
+                        <div class="accordion-item" data-search="dni pasaporte carnet físico original identidad mesa tribunal">
+                            <button onclick="toggleAccordion('m1-1')" class="w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" onchange="updateProgress(this)" class="exp-checkbox h-4.5 w-4.5 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300 dark:bg-gray-800">
+                                    <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">1.1 Documentación e Identidad Obligatoria</span>
+                                </div>
+                                <span class="transform transition-transform duration-200 text-gray-400" id="arrow-m1-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                            </button>
+                            <div id="m1-1" class="accordion-content bg-gray-50/50 dark:bg-gray-900/30">
+                                <div class="p-5 text-sm space-y-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-300">
+                                    <p>Para garantizar el control del tribunal, los aspirantes deben cumplir estrictamente:</p>
+                                    <ul class="list-disc list-inside space-y-1.5 pl-2 text-xs md:text-sm">
+                                        <li><strong class="text-gray-800 dark:text-white">Documentación admitida:</strong> DNI (conforme al Real Decreto 255/2025), pasaporte o permiso de conducción que incorpore fotografía.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Formato exigido:</strong> Deben ser los documentos <span class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-1 rounded font-bold">originales y en soporte físico</span>. No se permiten apps móviles, escaneos ni fotocopias.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Durante las pruebas:</strong> El DNI/documento debe estar permanentemente <span class="underline decoration-brand-500 font-semibold text-gray-800 dark:text-white">visible en la mesa</span> para que los tribunales realicen verificaciones de identidad en cualquier instante.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 1.2 -->
+                        <div class="accordion-item" data-search="llamamiento recinto acompañantes acceso sede tribunal tardanza fuerza mayor">
+                            <button onclick="toggleAccordion('m1-2')" class="w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" onchange="updateProgress(this)" class="exp-checkbox h-4.5 w-4.5 rounded text-emerald-600 focus:ring-emerald-500 border-gray-300 dark:bg-gray-800">
+                                    <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">1.2 Dinámica del Llamamiento y Acceso</span>
+                                </div>
+                                <span class="transform transition-transform duration-200 text-gray-400" id="arrow-m1-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                            </button>
+                            <div id="m1-2" class="accordion-content bg-gray-50/50 dark:bg-gray-900/30">
+                                <div class="p-5 text-sm space-y-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-300">
+                                    <ul class="list-disc list-inside space-y-1.5 pl-2 text-xs md:text-sm">
+                                        <li><strong class="text-gray-800 dark:text-white">Control de acompañantes:</strong> Acceso estrictamente restringido a participantes. No se admite el paso a acompañantes, salvo que lo apruebe expresamente la Comisión de Selección por motivos justificados.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Pérdida de derechos:</strong> Si un aspirante es convocado y no se halla presente, <span class="text-red-600 dark:text-red-400 font-bold">decae en sus derechos automáticamente</span> (0 puntos) salvo demostración formal de fuerza mayor posterior, revisada por el tribunal.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Llegada tardía en proceso:</strong> Quien se persone tras iniciarse el llamamiento deberá esperar pacientemente en el exterior a que <span class="underline">termine completamente el llamamiento general</span> para justificar y acreditar su presencia ante la presidencia.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Post-examen:</strong> Una vez finalice cada examen parcial, ningún aspirante puede permanecer dentro de las dependencias o el edificio escolar.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MODULE 2: CONTROL AMBIENTAL -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden main-module" id="module-2">
+                    <div class="p-4 bg-amber-50/50 dark:bg-amber-950/10 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <span class="p-1.5 bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 rounded-lg">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                                </svg>
+                            </span>
+                            <h2 class="font-bold text-md text-gray-900 dark:text-white">MÓDULO 2: Control Ambiental y Elementos Prohibidos</h2>
+                        </div>
+                        <span class="text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-100/60 dark:bg-amber-950/30 px-2 py-1 rounded">Seguridad</span>
+                    </div>
+
+                    <div class="p-2 divide-y divide-gray-100 dark:divide-gray-800">
+                        <!-- Card 2.1 -->
+                        <div class="accordion-item" data-search="electrónico móviles relojes inspección orejas cabello alarmas inteligente">
+                            <button onclick="toggleAccordion('m2-1')" class="w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" onchange="updateProgress(this)" class="exp-checkbox h-4.5 w-4.5 rounded text-amber-600 focus:ring-amber-500 border-gray-300 dark:bg-gray-800">
+                                    <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">2.1 Dispositivos Electrónicos y Conectividad</span>
+                                </div>
+                                <span class="transform transition-transform duration-200 text-gray-400" id="arrow-m2-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                            </button>
+                            <div id="m2-1" class="accordion-content bg-gray-50/50 dark:bg-gray-900/30">
+                                <div class="p-5 text-sm space-y-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-300">
+                                    <ul class="list-disc list-inside space-y-1.5 pl-2 text-xs md:text-sm">
+                                        <li><strong class="text-gray-800 dark:text-white">Prohibición estricta:</strong> Queda completamente vetado todo dispositivo capaz de comunicarse con el exterior o almacenar/reproducir datos.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Poder de inspección:</strong> Los tribunales están autorizados para examinar complementos personales susceptibles de esconder electrónica (tales como <span class="font-semibold">gafas, bolígrafos, colgantes o joyas</span>).</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Orejas descubiertas:</strong> El cabello debe recogerse y retirarse para asegurar la visibilidad de ambas orejas. Se busca descartar el empleo de auriculares invisibles o audífonos bluetooth.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Relojes:</strong> <span class="text-red-600 dark:text-red-400 font-bold">Prohibidos todos los relojes</span> (inteligentes, analógicos, etc.). La organización y control temporal recae en los tribunales mediante anuncios oficiales.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Alarmas en equipajes:</strong> Los teléfonos deben apagarse por completo. Si un móvil suena o vibra en la mochila durante el examen, el tribunal identificará de quién es y evaluará si concurre en expulsión del aula.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 2.2 -->
+                        <div class="accordion-item" data-search="agua etiqueta material individual compartir">
+                            <button onclick="toggleAccordion('m2-2')" class="w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" onchange="updateProgress(this)" class="exp-checkbox h-4.5 w-4.5 rounded text-amber-600 focus:ring-amber-500 border-gray-300 dark:bg-gray-800">
+                                    <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">2.2 Botellas y Material de Escritura</span>
+                                </div>
+                                <span class="transform transition-transform duration-200 text-gray-400" id="arrow-m2-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                            </button>
+                            <div id="m2-2" class="accordion-content bg-gray-50/50 dark:bg-gray-900/30">
+                                <div class="p-5 text-sm space-y-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-300">
+                                    <ul class="list-disc list-inside space-y-1.5 pl-2 text-xs md:text-sm">
+                                        <li><strong class="text-gray-800 dark:text-white">Bebidas:</strong> Se permite el acceso con una botella de agua u otra bebida hidratante, pero con la condición de <span class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-1 rounded font-semibold">quitarle la etiqueta y no tener anotado ningún texto</span>.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Material personal:</strong> Se recomienda llevar lo justo. <span class="text-red-500 font-semibold">Bajo ningún concepto</span> se podrá prestar o compartir material (bolígrafos, hojas) con otros opositores durante el transcurso del examen.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MODULE 3: DESARROLLO DE LAS PRUEBAS ESCRITAS -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden main-module" id="module-3">
+                    <div class="p-4 bg-blue-50/50 dark:bg-blue-950/10 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <span class="p-1.5 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 rounded-lg">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                            </span>
+                            <h2 class="font-bold text-md text-gray-900 dark:text-white">MÓDULO 3: Desarrollo de las Pruebas Escritas</h2>
+                        </div>
+                        <span class="text-xs font-semibold text-blue-700 dark:text-blue-400 bg-blue-100/60 dark:bg-blue-950/30 px-2 py-1 rounded">Pruebas Escritas</span>
+                    </div>
+
+                    <div class="p-2 divide-y divide-gray-100 dark:divide-gray-800">
+                        <!-- Card 3.1 -->
+                        <div class="accordion-item" data-search="bolígrafo autocopiativo lápiz borrado típex tachar lectura folios paginar opciones">
+                            <button onclick="toggleAccordion('m3-1')" class="w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" onchange="updateProgress(this)" class="exp-checkbox h-4.5 w-4.5 rounded text-blue-600 focus:ring-blue-500 border-gray-300 dark:bg-gray-800">
+                                    <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">3.1 Normas Mecánicas y de Escritura</span>
+                                </div>
+                                <span class="transform transition-transform duration-200 text-gray-400" id="arrow-m3-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                            </button>
+                            <div id="m3-1" class="accordion-content bg-gray-50/50 dark:bg-gray-900/30">
+                                <div class="p-5 text-sm space-y-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-300">
+                                    <ul class="list-disc list-inside space-y-1.5 pl-2 text-xs md:text-sm">
+                                        <li><strong class="text-gray-800 dark:text-white">Bolígrafo y Autocopiado:</strong> Se escribe obligatoriamente con bolígrafo. Las hojas son autocopiativas. Es responsabilidad de cada opositor verificar que la escritura se calca perfectamente en el par inferior. No se debe separar la copia en ningún momento.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Prohibido Corrector:</strong> <span class="text-red-600 dark:text-red-400 font-bold">Prohibido el uso de lápices, gomas, típex o cintas correctoras</span>. Cualquier error se debe anular trazando una línea limpia por encima para tacharlo.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Paginado:</strong> Escribir el número de página en todos los folios en la <span class="font-semibold text-gray-800 dark:text-white">parte inferior derecha</span>. De lo contrario, se dificultará el orden ante la lectura del tribunal.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Lectura inicial (10 minutos):</strong> Se dispondrá de diez minutos únicamente para leer el examen antes de escribir. Durante este intervalo <span class="underline">está terminantemente prohibido escribir</span> en los folios.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 3.2 -->
+                        <div class="accordion-item" data-search="sobre introducir borrador firmar reverso especialidad cierre">
+                            <button onclick="toggleAccordion('m3-2')" class="w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" onchange="updateProgress(this)" class="exp-checkbox h-4.5 w-4.5 rounded text-blue-600 focus:ring-blue-500 border-gray-300 dark:bg-gray-800">
+                                    <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">3.2 Entrega y Cierre del Sobre</span>
+                                </div>
+                                <span class="transform transition-transform duration-200 text-gray-400" id="arrow-m3-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                            </button>
+                            <div id="m3-2" class="accordion-content bg-gray-50/50 dark:bg-gray-900/30">
+                                <div class="p-5 text-sm space-y-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-300">
+                                    <p>Para la entrega del examen de la Parte 1:</p>
+                                    <ul class="list-disc list-inside space-y-1.5 pl-2 text-xs md:text-sm">
+                                        <li>El tribunal entregará un sobre grande de examen.</li>
+                                        <li>Se meterán todas las hojas del examen <span class="font-bold text-gray-800 dark:text-white">sin separar la copia del original</span>.</li>
+                                        <li>Deben incluirse las hojas usadas como borrador y folios sobrantes.</li>
+                                        <li>En el anverso del sobre se escribe: especialidad, nombre, apellidos y DNI. Se debe <span class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-1 rounded font-bold">firmar sobre la solapa de cierre en el reverso</span>.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 3.3 -->
+                        <div class="accordion-item" data-search="cero desajuste lectura literal acrónimos siglas plural abreviaturas símbolos fórmulas deletrear">
+                            <button onclick="toggleAccordion('m3-3')" class="w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" onchange="updateProgress(this)" class="exp-checkbox h-4.5 w-4.5 rounded text-blue-600 focus:ring-blue-500 border-gray-300 dark:bg-gray-800">
+                                    <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">3.3 Criterios de Lectura Pública</span>
+                                </div>
+                                <span class="transform transition-transform duration-200 text-gray-400" id="arrow-m3-3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                            </button>
+                            <div id="m3-3" class="accordion-content bg-gray-50/50 dark:bg-gray-900/30">
+                                <div class="p-5 text-sm space-y-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-300">
+                                    <p class="font-semibold text-red-600 dark:text-red-400">Riesgo crítico: Cualquier desajuste, por leve que sea, entre el escrito y la lectura en público conllevará una calificación directa de $0$.</p>
+                                    
+                                    <div class="bg-white dark:bg-gray-950 p-3 rounded-lg border border-gray-200 dark:border-gray-800 space-y-2 text-xs">
+                                        <p class="font-bold border-b border-gray-100 dark:border-gray-800 pb-1 text-gray-800 dark:text-white">Reglas estrictas de lectura oral:</p>
+                                        <ul class="space-y-2">
+                                            <li><strong class="text-gray-800 dark:text-white">Lectura literal:</strong> Se debe leer el examen de forma idéntica a lo escrito en el papel.</li>
+                                            <li><strong class="text-gray-800 dark:text-white">Acrónimos:</strong> Deben pronunciarse tal como se leen (ej. <span class="font-mono">NASA</span>, <span class="font-mono">OTAN</span>). Las siglas plurarizadas se leen de forma expandida (ej. <span class="font-mono">EE.UU.</span> se pronuncia como <span class="italic">"Estados Unidos"</span>).</li>
+                                            <li><strong class="text-gray-800 dark:text-white">Abreviaturas:</strong> Prohibido usar acortamientos no estándar (ej. <span class="font-mono">xq</span> o <span class="font-mono">dnd</span>). Las normales de la RAE se leen en versión extendida (ej. <span class="font-mono">pág.</span> se lee como <span class="italic">"página"</span>).</li>
+                                            <li><strong class="text-gray-800 dark:text-white">Símbolos y Fórmulas:</strong> Símbolos de unidades ($kg$), elementos químicos ($Fe$), monedas ($€$) u operaciones matemáticas ($+$ o $\%$) deben decirse de manera descriptiva con la palabra correspondiente. En el caso de fórmulas completas (ej. $H_2O$), la lectura habitual debe realizarse mediante deletreado.</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MODULE 4: SEGUNDA PRUEBA -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden main-module" id="module-4">
+                    <div class="p-4 bg-purple-50/50 dark:bg-purple-950/10 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <span class="p-1.5 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400 rounded-lg">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z" />
+                                </svg>
+                            </span>
+                            <h2 class="font-bold text-md text-gray-900 dark:text-white">MÓDULO 4: Segunda Prueba (Programación y Unidad)</h2>
+                        </div>
+                        <span class="text-xs font-semibold text-purple-700 dark:text-purple-400 bg-purple-100/60 dark:bg-purple-950/30 px-2 py-1 rounded">Segunda Prueba</span>
+                    </div>
+
+                    <div class="p-2 divide-y divide-gray-100 dark:divide-gray-800">
+                        <!-- Card 4.1 -->
+                        <div class="accordion-item" data-search="segunda prueba defensa programación unidad material auxiliar guion pizarra soporte mesa">
+                            <button onclick="toggleAccordion('m4-1')" class="w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" onchange="updateProgress(this)" class="exp-checkbox h-4.5 w-4.5 rounded text-purple-600 focus:ring-purple-500 border-gray-300 dark:bg-gray-800">
+                                    <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">4.1 Encerrona y Defensa de la Unidad</span>
+                                </div>
+                                <span class="transform transition-transform duration-200 text-gray-400" id="arrow-m4-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                            </button>
+                            <div id="m4-1" class="accordion-content bg-gray-50/50 dark:bg-gray-900/30">
+                                <div class="p-5 text-sm space-y-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-300">
+                                    <ul class="list-disc list-inside space-y-1.5 pl-2 text-xs md:text-sm">
+                                        <li><strong class="text-gray-800 dark:text-white">Condición de acceso:</strong> Solo convocados aquellos que hayan aprobado la primera parte y entregado su programación didáctica.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Material en la encerrona:</strong> Se permite usar un guion o similar que no contenga contenido curricular directo.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Dispositivos:</strong> Queda prohibido el uso de internet and cualquier elemento electrónico.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Infraestructura del aula:</strong> No se pueden emplear recursos del aula (como pantallas, paneles interactivos o pizarras digitales del centro). Únicamente se usará la pizarra convencional clásica y una mesa como soporte. Los materiales auxiliares deben ser traídos al aula por el propio opositor.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 4.2 -->
+                        <div class="accordion-item" data-search="guion término exposición cero códigos qr enlaces digital">
+                            <button onclick="toggleAccordion('m4-2')" class="w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" onchange="updateProgress(this)" class="exp-checkbox h-4.5 w-4.5 rounded text-purple-600 focus:ring-purple-500 border-gray-300 dark:bg-gray-800">
+                                    <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">4.2 Entrega del Guion y Enlaces Prohibidos</span>
+                                </div>
+                                <span class="transform transition-transform duration-200 text-gray-400" id="arrow-m4-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                            </button>
+                            <div id="m4-2" class="accordion-content bg-gray-50/50 dark:bg-gray-900/30">
+                                <div class="p-5 text-sm space-y-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-300">
+                                    <ul class="list-disc list-inside space-y-1.5 pl-2 text-xs md:text-sm">
+                                        <li><strong class="text-gray-800 dark:text-white">Entrega del guion:</strong> Se entrega obligatoriamente al tribunal justo al <span class="bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 px-1 rounded font-semibold">concluir la exposición</span>. De no entregarse, o si no se ajusta a lo marcado en la base del proceso, se evaluará con un $0$.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Prohibición de soportes digitales:</strong> No está permitido entregar ningún documento que no sea el guion físico. Si se aportan materiales con <span class="text-red-600 dark:text-red-400 font-semibold underline">códigos QR, enlaces a la web o repositorios en la nube</span>, el tribunal no accederá a ellos y los ignorará.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 4.3 -->
+                        <div class="accordion-item" data-search="preguntas debate consenso responder organizar tiempo repetir">
+                            <button onclick="toggleAccordion('m4-3')" class="w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" onchange="updateProgress(this)" class="exp-checkbox h-4.5 w-4.5 rounded text-purple-600 focus:ring-purple-500 border-gray-300 dark:bg-gray-800">
+                                    <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">4.3 Preguntas del Tribunal y Debate</span>
+                                </div>
+                                <span class="transform transition-transform duration-200 text-gray-400" id="arrow-m4-3">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                            </button>
+                            <div id="m4-3" class="accordion-content bg-gray-50/50 dark:bg-gray-900/30">
+                                <div class="p-5 text-sm space-y-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-300">
+                                    <ul class="list-disc list-inside space-y-1.5 pl-2 text-xs md:text-sm">
+                                        <li>Al finalizar los 30 minutos asignados para cada parte de la exposición, el tribunal formulará de mutuo acuerdo <span class="font-bold text-gray-800 dark:text-white">dos preguntas</span> sobre el contenido defendido.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Estrategia del opositor:</strong> El tribunal comunicará las preguntas antes de activar el reloj. El opositor dispondrá de unos instantes para estructurar mentalmente su respuesta y gestionar el tiempo disponible de la manera que considere más óptima.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Derecho a aclaración:</strong> Se permite solicitar al tribunal que vuelva a formular o repetir las preguntas planteadas durante el transcurso del debate.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SPECIAL SECTION: LACTANCIA / ASEO (DIVERSIDAD/SITUACIONES) -->
+                <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden main-module" id="module-5">
+                    <div class="p-4 bg-teal-50/50 dark:bg-teal-950/10 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+                        <div class="flex items-center gap-2">
+                            <span class="p-1.5 bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-400 rounded-lg">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                                </svg>
+                            </span>
+                            <h2 class="font-bold text-md text-gray-900 dark:text-white">MÓDULO EXTRA: Situaciones de Aseo y Lactancia</h2>
+                        </div>
+                        <span class="text-xs font-semibold text-teal-700 dark:text-teal-400 bg-teal-100/60 dark:bg-teal-950/30 px-2 py-1 rounded">Protocolos</span>
+                    </div>
+
+                    <div class="p-2 divide-y divide-gray-100 dark:divide-gray-800">
+                        <div class="accordion-item" data-search="aseo baño lactancia bebé tiempo recuperar">
+                            <button onclick="toggleAccordion('m5-1')" class="w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <input type="checkbox" onchange="updateProgress(this)" class="exp-checkbox h-4.5 w-4.5 rounded text-teal-600 focus:ring-teal-500 border-gray-300 dark:bg-gray-800">
+                                    <span class="font-semibold text-sm text-gray-800 dark:text-gray-200">5.1 Gestión de Aseo y Derechos de Lactancia</span>
+                                </div>
+                                <span class="transform transition-transform duration-200 text-gray-400" id="arrow-m5-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </span>
+                            </button>
+                            <div id="m5-1" class="accordion-content bg-gray-50/50 dark:bg-gray-900/30">
+                                <div class="p-5 text-sm space-y-3 border-t border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-300">
+                                    <ul class="list-disc list-inside space-y-1.5 pl-2 text-xs md:text-sm">
+                                        <li><strong class="text-gray-800 dark:text-white">Salida al aseo:</strong> Si un opositor necesita ir al baño durante el desarrollo de la prueba, debe comunicarlo al tribunal. Un miembro de la organización le acompañará obligatoriamente. <span class="font-bold text-red-500">Este tiempo de ausencia no se recuperará</span> bajo ningún concepto.</li>
+                                        <li><strong class="text-gray-800 dark:text-white">Protocolo de Lactancia:</strong> En cumplimiento de las bases protectoras, las opositoras con derecho a lactancia serán escoltadas por personal de la organización hacia el espacio habilitado para tal fin en la sede. En este caso concreto, <span class="bg-teal-100 dark:bg-teal-900/40 text-teal-800 dark:text-teal-300 px-1 rounded font-bold">el tiempo de examen se pausará y empezará a descontarse</span> justamente desde el momento en que la opositora abandone el aula de examen, reanudándose a su regreso.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-200 dark:border-gray-800 py-6 mt-12 bg-white dark:bg-gray-900 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-2">
+            <p class="text-xs text-gray-500 dark:text-gray-400">Dashboard pedagógico de preparación para el Cuerpo de Maestros.</p>
+            <p class="text-[10px] text-gray-400">Diseñado con enfoque de accesibilidad y proyección en aulas. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- JS Logic -->
+    <script>
+        // Checkboxes array for progress tracking
+        const expCheckboxes = document.querySelectorAll('.exp-checkbox');
+        const progressPercent = document.getElementById('progressPercent');
+        const progressBar = document.getElementById('progressBar');
+        const markedCount = document.getElementById('markedCount');
+        const totalExplanations = document.getElementById('totalExplanations');
+        
+        // Update total tracker count
+        totalExplanations.textContent = expCheckboxes.length;
+
+        // Toggle Accordion Collapse
+        function toggleAccordion(id) {
+            const content = document.getElementById(id);
+            const arrow = document.getElementById('arrow-' + id);
+            
+            if (content.classList.contains('open')) {
+                content.classList.remove('open');
+                arrow.classList.remove('rotate-180');
+            } else {
+                content.classList.add('open');
+                arrow.classList.add('rotate-180');
+            }
+        }
+
+        // Search/Filter Function
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('input', function(e) {
+            const term = e.target.value.toLowerCase().trim();
+            const items = document.querySelectorAll('.accordion-item');
+            const modules = document.querySelectorAll('.main-module');
+
+            items.forEach(item => {
+                const keywords = item.getAttribute('data-search') || '';
+                const buttonText = item.querySelector('button').textContent.toLowerCase();
+                
+                if (term === "" || keywords.includes(term) || buttonText.includes(term)) {
+                    item.classList.remove('hidden');
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+
+            // Hide main modules if all child items are hidden
+            modules.forEach(mod => {
+                const visibleItems = mod.querySelectorAll('.accordion-item:not(.hidden)');
+                if (visibleItems.length === 0 && term !== "") {
+                    mod.classList.add('hidden');
+                } else {
+                    mod.classList.remove('hidden');
+                }
+            });
+        });
+
+        // Presentation Mode Logic (Increase Font Sizes)
+        let presentationMode = false;
+        function togglePresentationMode() {
+            presentationMode = !presentationMode;
+            const container = document.body;
+            const label = document.getElementById('presentationLabel');
+
+            if (presentationMode) {
+                container.classList.add('text-lg');
+                container.classList.remove('text-gray-800');
+                label.innerText = "Modo Normal";
+                label.classList.add('bg-brand-600', 'text-white');
+                label.classList.remove('text-brand-700');
+                
+                // Scale up custom elements
+                document.querySelectorAll('.accordion-item span').forEach(el => el.classList.add('text-base', 'md:text-lg'));
+                document.querySelectorAll('.accordion-content p, .accordion-content li').forEach(el => el.classList.add('text-sm', 'md:text-base'));
+            } else {
+                container.classList.remove('text-lg');
+                label.innerText = "Modo Aula";
+                label.classList.remove('bg-brand-600', 'text-white');
+                label.classList.add('text-brand-700');
+
+                // Revert custom elements
+                document.querySelectorAll('.accordion-item span').forEach(el => el.classList.remove('text-base', 'md:text-lg'));
+                document.querySelectorAll('.accordion-content p, .accordion-content li').forEach(el => el.classList.remove('text-sm', 'md:text-base'));
+            }
+        }
+
+        // Theme Toggle Logic
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            const sunIcon = document.getElementById('themeIconSun');
+            const moonIcon = document.getElementById('themeIconMoon');
+
+            if (isDark) {
+                sunIcon.classList.remove('hidden');
+                moonIcon.classList.add('hidden');
+            } else {
+                sunIcon.classList.add('hidden');
+                moonIcon.classList.remove('hidden');
+            }
+        }
+
+        // Progress update function
+        function updateProgress() {
+            const checked = document.querySelectorAll('.exp-checkbox:checked').length;
+            const total = expCheckboxes.length;
+            const percentage = Math.round((checked / total) * 100);
+
+            progressPercent.textContent = `${percentage}%`;
+            progressBar.style.width = `${percentage}%`;
+            markedCount.textContent = checked;
+        }
+
+        // Reset all checked states
+        function resetProgress() {
+            expCheckboxes.forEach(cb => cb.checked = false);
+            updateProgress();
+        }
+
+        // Render mathematical formulas cleanly on load
+        window.addEventListener('load', () => {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(document.body, {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false}
+                    ],
+                    throwOnError : false
+                });
+            }
+        });
+    </script>
+</body>
+</html>
